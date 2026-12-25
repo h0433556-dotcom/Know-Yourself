@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10152b">
+<title>Know Yourself</title>
+<style>
+body {
+  margin: 0;
+  background: #10152b;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 25px 18px;
+}
+main {
+  max-width: 420px;
+  margin: 50px auto;
+  background: #202943;
+  padding: 25px;
+  border-radius: 20px;
+}
+h1 { color: #a78bfa; }
+input, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 15px;
+  margin: 10px 0;
+  border-radius: 10px;
+  border: none;
+  font-size: 17px;
+}
+button {
+  background: #8055e8;
+  color: white;
+  font-weight: bold;
+}
+#game { display: none; }
+#message { color: #a78bfa; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Know Yourself</h1>
+  <p>Discover yourself, one question at a time.</p>
+
+  <section id="register">
+    <h2>Welcome!</h2>
+    <input id="playerName" placeholder="Your name">
+    <input id="playerAge" type="number" placeholder="Your age">
+    <button onclick="startGame()">Start Game</button>
+  </section>
+
+  <section id="game">
+    <p id="level"></p>
+    <p id="progress"></p>
+    <h2 id="question"></h2>
+    <textarea id="answer" placeholder="Write your answer..."
+      style="width:100%;height:110px;padding:12px;box-sizing:border-box;border-radius:10px;"></textarea>
+    <button onclick="nextQuestion()">Submit Answer</button>
+    <p id="message"></p>
+  </section>
+</main>
+
+<script>
+const questions = [
+  "What makes you happy?",
+  "What is your biggest dream?",
+  "What do you like most about yourself?",
+  "What is one thing you want to improve?",
+  "What does success mean to you?"
+];
+
+let player = "";
+let age = "";
+let current = 0;
+let answers = [];
+
+function startGame() {
+  player = document.getElementById("playerName").value.trim();
+  age = document.getElementById("playerAge").value;
+
+  if (!player || !age || Number(age) < 1) {
+    alert("Please enter your name and a valid age.");
+    return;
+  }
+
+  document.getElementById("register").style.display = "none";
+  document.getElementById("game").style.display = "block";
+  showQuestion();
+}
+
+function showQuestion() {
+  document.getElementById("level").textContent = "Level 1";
+  document.getElementById("progress").textContent =
+    "Question " + (current + 1) + " of 5";
+  document.getElementById("question").textContent =
+    questions[current];
+}
+
+function nextQuestion() {
+  const answer = document.getElementById("answer").value.trim();
+
+  if (!answer) {
+    alert("Please write your answer.");
+    return;
+  }
+
+  answers.push(answer);
+  document.getElementById("answer").value = "";
+  current++;
+
+  if (current === 5) {
+    document.getElementById("game").innerHTML =
+      "<h2>Level 1 Completed!</h2><p>Well done, " +
+      player + "!</p><p>Your answers have been collected in this demo.</p>";
+    return;
+  }
+
+  showQuestion();
+}
+</script>
+</body>
+</html>

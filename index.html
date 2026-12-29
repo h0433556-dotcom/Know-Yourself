@@ -7,34 +7,66 @@
 <title>Know Yourself</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:20px;font-family:Arial;background:#f4f7fb;color:#253247}
-.container{max-width:520px;margin:35px auto;background:white;padding:28px;border-radius:18px;box-shadow:0 5px 25px #1d355710}
+body{
+  margin:0;padding:20px;
+  font-family:Arial,sans-serif;
+  background:#f4f7fb;color:#253247;
+}
+.container{
+  max-width:520px;margin:35px auto;
+  background:white;padding:28px;
+  border-radius:18px;
+  box-shadow:0 5px 25px #1d355710;
+}
 h1{text-align:center;color:#315d91}
 h2{font-size:21px}
 p{line-height:1.6}
-input,button{width:100%;padding:14px;margin:9px 0;border-radius:9px;font-size:16px}
+input,button{
+  width:100%;padding:14px;margin:9px 0;
+  border-radius:9px;font-size:16px;
+}
 input{border:1px solid #ccd6e2}
-button{border:0;background:#356da8;color:white;font-weight:bold;cursor:pointer}
+button{
+  border:0;background:#356da8;color:white;
+  font-weight:bold;cursor:pointer;
+}
 button.secondary{background:#e8eef5;color:#315d91}
-.notice{background:#edf4fc;padding:13px;border-radius:10px;font-size:14px}
+button:disabled{opacity:.5}
+.notice{
+  background:#edf4fc;padding:13px;
+  border-radius:10px;font-size:14px;
+}
 .hidden{display:none}
-.answer{padding:12px;background:#f4f7fb;border-radius:9px;margin:10px 0}
+.answer{
+  padding:12px;background:#f4f7fb;
+  border-radius:9px;margin:10px 0;
+}
 #message,#adminMessage{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
+
 <body>
 <div class="container">
 
 <section id="welcome">
 <h1>Know Yourself</h1>
-<p style="text-align:center">A simple set of questions to get to know you better.</p>
+<p style="text-align:center">
+A simple set of questions to get to know you better.
+</p>
+
 <input id="playerName" placeholder="Your name" maxlength="60">
 <input id="playerAge" type="number" placeholder="Your age" min="1" max="120">
-<div class="notice">Your answers will be sent to the person who created this questionnaire. Taking part is voluntary.</div>
+
+<div class="notice">
+Your answers will be sent to the person who created this questionnaire.
+Taking part is voluntary. You can choose not to participate.
+</div>
+
 <label style="display:block;margin:15px 0">
 <input id="consent" type="checkbox" style="width:auto">
 I understand and agree to submit my answers.
 </label>
+
 <button onclick="startQuiz()">Start</button>
 <button class="secondary" onclick="showAdmin()">Admin Login</button>
 </section>
@@ -43,7 +75,11 @@ I understand and agree to submit my answers.
 <h1>Know Yourself</h1>
 <p id="progress"></p>
 <h2 id="question"></h2>
-<textarea id="answer" rows="5" style="width:100%;padding:13px;border:1px solid #ccd6e2;border-radius:9px;font:16px Arial" placeholder="Write your answer here"></textarea>
+
+<textarea id="answer" rows="5"
+style="width:100%;padding:13px;border:1px solid #ccd6e2;border-radius:9px;font:16px Arial"
+placeholder="Write your answer here"></textarea>
+
 <button onclick="nextQuestion()" id="nextButton">Next</button>
 <button class="secondary" onclick="previousQuestion()" id="backButton">Back</button>
 </section>
@@ -73,16 +109,18 @@ I understand and agree to submit my answers.
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
-<script>
-const PROJECT_ID="6b2e6e960025510bec85";
-const DATABASE_ID="6b2e700f001cbd88f196";
-const TABLE_ID="6b2f59e90014ebc91a27";
-const ADMIN_USER_ID="6b2fef3f0011ead4348b";
 
-const questions=[
-"What is your favourite colour?",
+<script>
+const PROJECT_ID = "6b2e6e960025510bec85";
+const DATABASE_ID = "6b2e700f001cbd88f196";
+const TABLE_ID = "6b2f59e90014ebc91a27";
+const ADMIN_USER_ID = "6b2fef3f0011ead4348b";
+
+const questions = [
+"What is your current age?",
+"Who is your favourite cousin?",
 "What is your favourite food?",
-"What do you enjoy doing in your free time?",
+"What is your favourite restaurant?",
 "Are you more of an introvert or an extrovert, or somewhere in between?",
 "What kind of music do you enjoy?",
 "Where would you most like to travel?",
@@ -93,155 +131,271 @@ const questions=[
 "What qualities do you appreciate most in a boy?",
 "Do you usually prefer someone funny, serious, or a mixture of both?",
 "What matters most to you in a friendship?",
-"What is something people sometimes misunderstand about you?",
-"What is one thing you hope to achieve in the next five years?"
+"What is something people sometimes misunderstand about you?"
 ];
 
-let currentQuestion=0;
-let answers=new Array(15).fill("");
-let participantId="";
-let client,account,tables,sdkReady=false;
+let currentQuestion = 0;
+let answers = new Array(15).fill("");
+let participantId = "";
+
+let client, account, tables;
+let sdkReady = false;
 
 function initializeAppwrite(){
- if(!window.Appwrite)throw new Error("Appwrite SDK failed to load.");
- const {Client,Account,TablesDB}=Appwrite;
- client=new Client().setEndpoint("https://sgp.cloud.appwrite.io/v1").setProject(PROJECT_ID);
- account=new Account(client);
- tables=new TablesDB(client);
- sdkReady=true;
+  if(!window.Appwrite){
+    throw new Error("Appwrite SDK failed to load. Check your internet connection.");
+  }
+
+  const {Client, Account, TablesDB} = Appwrite;
+
+  client = new Client()
+    .setEndpoint("https://sgp.cloud.appwrite.io/v1")
+    .setProject(PROJECT_ID);
+
+  account = new Account(client);
+  tables = new TablesDB(client);
+  sdkReady = true;
 }
 
 function showOnly(id){
- ["welcome","quiz","finished","admin","dashboard"].forEach(s=>document.getElementById(s).classList.add("hidden"));
- document.getElementById(id).classList.remove("hidden");
+  ["welcome","quiz","finished","admin","dashboard"].forEach(section=>{
+    document.getElementById(section).classList.add("hidden");
+  });
+
+  document.getElementById(id).classList.remove("hidden");
 }
 
 function startQuiz(){
- const name=document.getElementById("playerName").value.trim();
- const age=document.getElementById("playerAge").value;
- if(!name)return alert("Please enter your name.");
- if(!age||Number(age)<1||Number(age)>120)return alert("Please enter a valid age.");
- if(!document.getElementById("consent").checked)return alert("Please confirm your agreement.");
- try{if(!sdkReady)initializeAppwrite();}
- catch(e){return alert(e.message);}
- participantId=name+" ("+age+") - "+Appwrite.ID.unique();
- currentQuestion=0;
- answers.fill("");
- showOnly("quiz");
- displayQuestion();
+  const name = document.getElementById("playerName").value.trim();
+  const age = document.getElementById("playerAge").value;
+
+  if(!name){
+    alert("Please enter your name.");
+    return;
+  }
+
+  if(!age || Number(age)<1 || Number(age)>120){
+    alert("Please enter a valid age.");
+    return;
+  }
+
+  if(!document.getElementById("consent").checked){
+    alert("Please confirm your agreement.");
+    return;
+  }
+
+  try{
+    if(!sdkReady) initializeAppwrite();
+  }catch(error){
+    alert(error.message);
+    return;
+  }
+
+  participantId = name + " (" + age + ") - " + Appwrite.ID.unique();
+
+  currentQuestion = 0;
+  answers.fill("");
+
+  showOnly("quiz");
+  displayQuestion();
 }
 
 function displayQuestion(){
- document.getElementById("progress").textContent="Question "+(currentQuestion+1)+" of 15";
- document.getElementById("question").textContent=questions[currentQuestion];
- document.getElementById("answer").value=answers[currentQuestion];
- document.getElementById("backButton").style.display=currentQuestion===0?"none":"block";
- document.getElementById("nextButton").textContent=currentQuestion===14?"Submit Answers":"Next";
+  document.getElementById("progress").textContent =
+    "Question " + (currentQuestion+1) + " of 15";
+
+  document.getElementById("question").textContent =
+    questions[currentQuestion];
+
+  document.getElementById("answer").value =
+    answers[currentQuestion];
+
+  document.getElementById("backButton").style.display =
+    currentQuestion===0 ? "none" : "block";
+
+  document.getElementById("nextButton").textContent =
+    currentQuestion===14 ? "Submit Answers" : "Next";
 }
 
 function previousQuestion(){
- answers[currentQuestion]=document.getElementById("answer").value;
- if(currentQuestion>0){currentQuestion--;displayQuestion();}
+  answers[currentQuestion] =
+    document.getElementById("answer").value;
+
+  if(currentQuestion>0){
+    currentQuestion--;
+    displayQuestion();
+  }
 }
 
 async function nextQuestion(){
- const answer=document.getElementById("answer").value.trim();
- if(!answer)return alert("Please write an answer.");
- answers[currentQuestion]=answer;
- if(currentQuestion<14){currentQuestion++;displayQuestion();}
- else await submitAnswers();
+  const answer = document.getElementById("answer").value.trim();
+
+  if(!answer){
+    alert("Please write an answer.");
+    return;
+  }
+
+  answers[currentQuestion] = answer;
+
+  if(currentQuestion<14){
+    currentQuestion++;
+    displayQuestion();
+  }else{
+    await submitAnswers();
+  }
 }
 
-function showError(e){
- return "Submission failed.\nError code: "+(e.code||"Unknown")+
- "\nError type: "+(e.type||"Unknown")+
- "\nMessage: "+(e.message||String(e));
+function showError(error){
+  return "Submission failed.\n" +
+    "Error code: " + (error.code || "Unknown") + "\n" +
+    "Error type: " + (error.type || "Unknown") + "\n" +
+    "Message: " + (error.message || String(error));
 }
 
 async function submitAnswers(){
- showOnly("finished");
- const message=document.getElementById("message");
- message.textContent="Submitting your answers...";
- let saved=0;
- try{
-  if(!sdkReady)initializeAppwrite();
-  for(let i=0;i<15;i++){
-   await tables.createRow({
-    databaseId:DATABASE_ID,
-    tableId:TABLE_ID,
-    rowId:Appwrite.ID.unique(),
-    data:{
-     questionOrder:i+1,
-     playerId:participantId,
-     questionId:"q"+(i+1),
-     answerText:answers[i],
-     levelNumber:1
+  showOnly("finished");
+
+  const message = document.getElementById("message");
+  message.textContent = "Submitting your answers...";
+
+  let saved = 0;
+
+  try{
+    if(!sdkReady) initializeAppwrite();
+
+    for(let i=0;i<15;i++){
+
+      await tables.createRow({
+        databaseId: DATABASE_ID,
+        tableId: TABLE_ID,
+        rowId: Appwrite.ID.unique(),
+
+        data:{
+          questionOrder: i+1,
+          PlayerId: participantId,
+          questionId: "q"+(i+1),
+          answerText: answers[i],
+          levelNumber: 1
+        }
+      });
+
+      saved++;
     }
-   });
-   saved++;
+
+    message.textContent =
+      "Success! Your answers have been submitted. Thank you!";
+
+  }catch(error){
+    console.error("Appwrite submission error:",error);
+
+    message.textContent =
+      showError(error) +
+      "\nSuccessfully saved: " + saved + " of 15 answers.";
   }
-  message.textContent="Success! Your answers have been submitted. Thank you!";
- }catch(e){
-  console.error("Appwrite error:",e);
-  message.textContent=showError(e)+"\nSuccessfully saved: "+saved+" of 15 answers.";
- }
 }
 
-function showAdmin(){showOnly("admin");}
+function showAdmin(){
+  showOnly("admin");
+}
 
 async function adminLogin(){
- const output=document.getElementById("adminMessage");
- output.textContent="Signing in...";
- try{
-  if(!sdkReady)initializeAppwrite();
-  await account.createEmailPasswordSession({
-   email:document.getElementById("adminEmail").value.trim(),
-   password:document.getElementById("adminPassword").value
-  });
-  const user=await account.get();
-  if(user.$id!==ADMIN_USER_ID){
-   await account.deleteSession({sessionId:"current"});
-   throw new Error("Unauthorized administrator account.");
+  const output = document.getElementById("adminMessage");
+
+  output.textContent = "Signing in...";
+
+  try{
+    if(!sdkReady) initializeAppwrite();
+
+    await account.createEmailPasswordSession({
+      email: document.getElementById("adminEmail").value.trim(),
+      password: document.getElementById("adminPassword").value
+    });
+
+    const user = await account.get();
+
+    if(user.$id !== ADMIN_USER_ID){
+      await account.deleteSession({sessionId:"current"});
+      throw new Error("Unauthorized administrator account.");
+    }
+
+    showOnly("dashboard");
+    await loadAnswers();
+
+  }catch(error){
+    output.textContent = showError(error);
   }
-  showOnly("dashboard");
-  await loadAnswers();
- }catch(e){output.textContent=showError(e);}
 }
 
 async function loadAnswers(){
- const output=document.getElementById("responses");
- output.textContent="Loading...";
- try{
-  const result=await tables.listRows({
-   databaseId:DATABASE_ID,
-   tableId:TABLE_ID,
-   queries:[Appwrite.Query.limit(500)]
-  });
-  const rows=result.rows||[];
-  if(!rows.length){output.textContent="No responses found.";return;}
-  output.textContent="";
-  const groups={};
-  rows.forEach(r=>{
-   if(!groups[r.playerId])groups[r.playerId]=[];
-   groups[r.playerId].push(r);
-  });
-  Object.keys(groups).forEach(name=>{
-   const h=document.createElement("h2");h.textContent=name;output.appendChild(h);
-   groups[name].sort((a,b)=>a.questionOrder-b.questionOrder);
-   groups[name].forEach(r=>{
-    const div=document.createElement("div");div.className="answer";
-    const strong=document.createElement("strong");
-    strong.textContent="Question "+r.questionOrder+": "+(questions[r.questionOrder-1]||r.questionId);
-    const p=document.createElement("p");p.textContent=r.answerText;
-    div.append(strong,p);output.appendChild(div);
-   });
-  });
- }catch(e){output.textContent=showError(e);}
+  const output = document.getElementById("responses");
+  output.textContent = "Loading responses...";
+
+  try{
+    const result = await tables.listRows({
+      databaseId: DATABASE_ID,
+      tableId: TABLE_ID,
+      queries: [Appwrite.Query.limit(500)]
+    });
+
+    const rows = result.rows || [];
+
+    if(rows.length===0){
+      output.textContent = "No responses found yet.";
+      return;
+    }
+
+    const groups = {};
+
+    rows.forEach(row=>{
+      const name = row.PlayerId || "Unknown participant";
+
+      if(!groups[name]) groups[name] = [];
+      groups[name].push(row);
+    });
+
+    output.textContent = "";
+
+    Object.keys(groups).forEach(name=>{
+      const heading = document.createElement("h2");
+      heading.textContent = name;
+      output.appendChild(heading);
+
+      groups[name].sort((a,b)=>
+        a.questionOrder-b.questionOrder
+      );
+
+      groups[name].forEach(row=>{
+        const card = document.createElement("div");
+        card.className = "answer";
+
+        const question = document.createElement("strong");
+        question.textContent =
+          "Question " + row.questionOrder + ": " +
+          (questions[row.questionOrder-1] || row.questionId);
+
+        const answer = document.createElement("p");
+        answer.textContent = row.answerText;
+
+        card.appendChild(question);
+        card.appendChild(answer);
+        output.appendChild(card);
+      });
+    });
+
+  }catch(error){
+    console.error("Loading answers error:",error);
+    output.textContent = showError(error);
+  }
 }
 
 async function adminLogout(){
- try{await account.deleteSession({sessionId:"current"});}catch(e){}
- location.reload();
+  try{
+    await account.deleteSession({sessionId:"current"});
+  }catch(error){
+    console.log(error);
+  }
+
+  location.reload();
 }
 </script>
 </body>

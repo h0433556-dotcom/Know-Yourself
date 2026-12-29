@@ -1,124 +1,156 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10152b">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Know Yourself</title>
 <style>
+* { box-sizing: border-box; }
 body {
   margin: 0;
-  background: #10152b;
-  color: white;
+  padding: 20px;
+  background: #f5f8fc;
+  color: #17243a;
   font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 25px 18px;
 }
 main {
-  max-width: 420px;
-  margin: 50px auto;
-  background: #202943;
+  max-width: 520px;
+  margin: 35px auto;
   padding: 25px;
-  border-radius: 20px;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px #18345a12;
 }
-h1 { color: #a78bfa; }
-input, button {
-  box-sizing: border-box;
+h1 { color: #2563eb; }
+input, textarea, button {
   width: 100%;
-  padding: 15px;
-  margin: 10px 0;
+  padding: 13px;
+  margin: 8px 0;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
-  border: none;
-  font-size: 17px;
+  font: inherit;
 }
+textarea { min-height: 110px; }
 button {
-  background: #8055e8;
+  background: #2563eb;
   color: white;
+  border: none;
   font-weight: bold;
 }
-#game { display: none; }
-#message { color: #a78bfa; }
+.hidden { display: none; }
+.notice {
+  background: #eff6ff;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
 </style>
 </head>
 <body>
 <main>
-  <h1>Know Yourself</h1>
-  <p>Discover yourself, one question at a time.</p>
+<section id="welcome">
+<h1>Know Yourself</h1>
+<p>A short set of 15 questions.</p>
 
-  <section id="register">
-    <h2>Welcome!</h2>
-    <input id="playerName" placeholder="Your name">
-    <input id="playerAge" type="number" placeholder="Your age">
-    <button onclick="startGame()">Start Game</button>
-  </section>
+<input id="name" placeholder="Your name">
+<input id="age" type="number" placeholder="Your age">
 
-  <section id="game">
-    <p id="level"></p>
-    <p id="progress"></p>
-    <h2 id="question"></h2>
-    <textarea id="answer" placeholder="Write your answer..."
-      style="width:100%;height:110px;padding:12px;box-sizing:border-box;border-radius:10px;"></textarea>
-    <button onclick="nextQuestion()">Submit Answer</button>
-    <p id="message"></p>
-  </section>
+<p class="notice">
+Your answers will be sent privately to the person who shared this questionnaire. You can choose not to participate.
+</p>
+
+<button onclick="startQuiz()">Start</button>
+</section>
+
+<section id="quiz" class="hidden">
+<p id="counter"></p>
+<h2 id="question"></h2>
+<textarea id="answer" placeholder="Your answer..."></textarea>
+<button onclick="nextQuestion()">Next</button>
+<button onclick="previousQuestion()">Back</button>
+</section>
+
+<section id="finish" class="hidden">
+<h1>Thank you!</h1>
+<p>Your answers have been saved on this device.</p>
+</section>
 </main>
 
 <script>
 const questions = [
-  "What makes you happy?",
-  "What is your biggest dream?",
-  "What do you like most about yourself?",
-  "What is one thing you want to improve?",
-  "What does success mean to you?"
+"What is your favourite colour?",
+"What is your favourite food?",
+"What do you enjoy doing in your free time?",
+"Are you more of an introvert or an extrovert, or somewhere in between?",
+"What kind of music do you enjoy?",
+"Where would you most like to travel?",
+"Are you more of a morning person or a night person?",
+"What makes you laugh the most?",
+"What is one thing you would find difficult to live without?",
+"What is a dream you hope to achieve?",
+"What qualities do you appreciate most in a boy?",
+"Do you usually prefer someone funny, serious, or a mixture of both?",
+"What matters most to you in a friendship?",
+"What is something people sometimes misunderstand about you?",
+"What is one thing you hope to achieve in the next five years?"
 ];
 
-let player = "";
-let age = "";
 let current = 0;
-let answers = [];
+let answers = Array(15).fill("");
 
-function startGame() {
-  player = document.getElementById("playerName").value.trim();
-  age = document.getElementById("playerAge").value;
-
-  if (!player || !age || Number(age) < 1) {
-    alert("Please enter your name and a valid age.");
+function startQuiz() {
+  if (!document.getElementById("name").value.trim() ||
+      !document.getElementById("age").value) {
+    alert("Please enter your name and age.");
     return;
   }
-
-  document.getElementById("register").style.display = "none";
-  document.getElementById("game").style.display = "block";
+  document.getElementById("welcome").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
   showQuestion();
 }
 
 function showQuestion() {
-  document.getElementById("level").textContent = "Level 1";
-  document.getElementById("progress").textContent =
-    "Question " + (current + 1) + " of 5";
+  document.getElementById("counter").textContent =
+    `Question ${current + 1} of 15`;
   document.getElementById("question").textContent =
     questions[current];
+  document.getElementById("answer").value = answers[current];
 }
 
 function nextQuestion() {
-  const answer = document.getElementById("answer").value.trim();
+  answers[current] = document.getElementById("answer").value;
 
-  if (!answer) {
-    alert("Please write your answer.");
-    return;
+  if (current < 14) {
+    current++;
+    showQuestion();
+  } else {
+    const submission = {
+      name: document.getElementById("name").value,
+      age: document.getElementById("age").value,
+      answers: questions.map((question, i) => ({
+        question,
+        answer: answers[i]
+      }))
+    };
+
+    const saved = JSON.parse(
+      localStorage.getItem("knowYourself") || "[]"
+    );
+    saved.push(submission);
+    localStorage.setItem("knowYourself", JSON.stringify(saved));
+
+    document.getElementById("quiz").classList.add("hidden");
+    document.getElementById("finish").classList.remove("hidden");
   }
+}
 
-  answers.push(answer);
-  document.getElementById("answer").value = "";
-  current++;
-
-  if (current === 5) {
-    document.getElementById("game").innerHTML =
-      "<h2>Level 1 Completed!</h2><p>Well done, " +
-      player + "!</p><p>Your answers have been collected in this demo.</p>";
-    return;
+function previousQuestion() {
+  answers[current] = document.getElementById("answer").value;
+  if (current > 0) {
+    current--;
+    showQuestion();
   }
-
-  showQuestion();
 }
 </script>
 </body>

@@ -121,8 +121,8 @@ const questions = [
 "Who is your favourite cousin?",
 "What is your favourite food?",
 "What is your favourite restaurant?",
+"What song do you like the most?",
 "Are you more of an introvert or an extrovert, or somewhere in between?",
-"What kind of music do you enjoy?",
 "Where would you most like to travel?",
 "Are you more of a morning person or a night person?",
 "What makes you laugh the most?",
@@ -264,7 +264,6 @@ async function submitAnswers(){
     if(!sdkReady) initializeAppwrite();
 
     for(let i=0;i<15;i++){
-
       await tables.createRow({
         databaseId: DATABASE_ID,
         tableId: TABLE_ID,

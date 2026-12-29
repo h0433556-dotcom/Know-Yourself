@@ -8,112 +8,114 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:20px;background:#f5f8fc;
- color:#17243a;font-family:Arial,sans-serif
+  margin:0;padding:20px;
+  font-family:Arial,sans-serif;
+  background:#f4f7fb;color:#253247;
 }
-main{
- max-width:520px;margin:35px auto;padding:25px;
- background:white;border-radius:18px;
- box-shadow:0 8px 30px #18345a12
+.container{
+  max-width:520px;margin:35px auto;
+  background:white;padding:28px;
+  border-radius:18px;
+  box-shadow:0 5px 25px #1d355710;
 }
-h1{color:#2563eb}
-input,textarea,button{
- width:100%;padding:13px;margin:8px 0;
- border:1px solid #cbd5e1;border-radius:10px;
- font:inherit
+h1{text-align:center;color:#315d91}
+h2{font-size:21px}
+p{line-height:1.6}
+input,button{
+  width:100%;padding:14px;margin:9px 0;
+  border-radius:9px;font-size:16px;
 }
-textarea{min-height:110px}
+input{border:1px solid #ccd6e2}
 button{
- background:#2563eb;color:white;border:0;
- font-weight:bold;cursor:pointer
+  border:0;background:#356da8;color:white;
+  font-weight:bold;cursor:pointer;
 }
-.secondary{background:#e8efff;color:#1d4ed8}
-.hidden{display:none!important}
+button.secondary{background:#e8eef5;color:#315d91}
+button:disabled{opacity:.5}
+.small{text-align:center;font-size:13px;color:#718096}
 .notice{
- background:#eff6ff;padding:12px;
- border-radius:10px;font-size:14px;line-height:1.5
+  background:#edf4fc;padding:13px;
+  border-radius:10px;font-size:14px;
 }
-.card{
- padding:12px;margin:12px 0;
- background:#f5f8fc;border-radius:10px
+.question-count{color:#66809e;font-size:14px}
+#message{white-space:pre-wrap;overflow-wrap:anywhere}
+.hidden{display:none}
+.answer{
+  padding:12px;background:#f4f7fb;
+  border-radius:9px;margin:10px 0;
 }
-#status{font-size:14px;color:#475569}
 </style>
 </head>
 
 <body>
-<main>
+<div class="container">
 
 <section id="welcome">
 <h1>Know Yourself</h1>
-<p>Discover yourself, one question at a time.</p>
+<p style="text-align:center">A simple set of questions to get to know you better.</p>
 
-<input id="playerName" placeholder="Your name" maxlength="80">
+<input id="playerName" placeholder="Your name" maxlength="60">
 <input id="playerAge" type="number" placeholder="Your age" min="1" max="120">
 
-<p class="notice">
-Your answers will be sent privately to the person who shared this questionnaire.
-Continue only if you are comfortable.
-</p>
+<div class="notice">
+Your answers will be sent privately to the person who created this questionnaire.
+Taking part is completely voluntary. You can choose not to participate.
+</div>
+
+<label style="display:block;margin:15px 0">
+<input id="consent" type="checkbox" style="width:auto">
+I understand and agree to submit my answers.
+</label>
 
 <button onclick="startQuiz()">Start</button>
-<button class="secondary" onclick="showAdmin()">Admin login</button>
+<button class="secondary" onclick="showAdmin()">Admin Login</button>
 </section>
 
 <section id="quiz" class="hidden">
-<p id="counter"></p>
+<h1>Know Yourself</h1>
+<p class="question-count" id="progress"></p>
 <h2 id="question"></h2>
-<textarea id="answer" placeholder="Your answer..."></textarea>
-<button onclick="nextQuestion()">Next</button>
-<button class="secondary" onclick="previousQuestion()">Back</button>
-<p id="status"></p>
+<textarea id="answer" rows="5"
+style="width:100%;padding:13px;border:1px solid #ccd6e2;border-radius:9px;font:16px Arial"
+placeholder="Write your answer here..."></textarea>
+
+<button onclick="nextQuestion()" id="nextButton">Next</button>
+<button class="secondary" onclick="previousQuestion()" id="backButton">Back</button>
 </section>
 
-<section id="finish" class="hidden">
+<section id="finished" class="hidden">
 <h1>Thank you!</h1>
-<p>Your answers have been submitted.</p>
+<p id="message">Submitting your answers...</p>
+<button onclick="location.reload()">Done</button>
 </section>
 
-<section id="adminLogin" class="hidden">
-<h1>Admin login</h1>
+<section id="admin" class="hidden">
+<h1>Admin Login</h1>
 <input id="adminEmail" type="email" placeholder="Admin email">
 <input id="adminPassword" type="password" placeholder="Admin password">
-<button onclick="loginAdmin()">Login</button>
-<button class="secondary" onclick="goHome()">Back</button>
+<button onclick="adminLogin()">Login</button>
+<button class="secondary" onclick="location.reload()">Back</button>
 <p id="adminMessage"></p>
 </section>
 
 <section id="dashboard" class="hidden">
-<h1>Answers dashboard</h1>
-<button onclick="loadAnswers()">Refresh answers</button>
-<button class="secondary" onclick="logoutAdmin()">Logout</button>
-<div id="answers"></div>
+<h1>Private Responses</h1>
+<button onclick="loadAnswers()">Refresh Responses</button>
+<button class="secondary" onclick="adminLogout()">Logout</button>
+<div id="responses"></div>
 </section>
 
-</main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
 
 <script>
-const {
- Client, Account, TablesDB, ID,
- Permission, Role, Query
-} = Appwrite;
+const PROJECT_ID = "6b2e6e960025510bec85";
+const DATABASE_ID = "6b2e700f001cbd88f196";
+const TABLE_ID = "6b2f59e90014ebc91a27";
+const ADMIN_USER_ID = "6b2fef3f0011ead4348b";
 
-const ENDPOINT="https://sgp.cloud.appwrite.io/v1";
-const PROJECT_ID="6b2e6e960025510bec85";
-const DATABASE_ID="6b2e700f001cbd88f196";
-const TABLE_ID="6b2f59e90014ebc91a27";
-const ADMIN_USER_ID="6b2fef3f0011ead4348b";
-
-const client=new Client()
- .setEndpoint(ENDPOINT)
- .setProject(PROJECT_ID);
-
-const account=new Account(client);
-const tables=new TablesDB(client);
-
-const questions=[
+const questions = [
 "What is your favourite colour?",
 "What is your favourite food?",
 "What do you enjoy doing in your free time?",
@@ -131,192 +133,275 @@ const questions=[
 "What is one thing you hope to achieve in the next five years?"
 ];
 
-let current=0;
-let answers=Array(15).fill("");
-let playerName="";
-let playerAge="";
+let currentQuestion = 0;
+let answers = new Array(questions.length).fill("");
+let participantId = "";
+let participantName = "";
+let participantAge = "";
 
-function $(id){
- return document.getElementById(id);
+let client, account, tables, sdkReady = false;
+
+function initializeAppwrite(){
+  if(!window.Appwrite){
+    throw new Error("Appwrite SDK did not load. Check your internet connection.");
+  }
+
+  const {Client, Account, TablesDB} = Appwrite;
+
+  client = new Client()
+    .setEndpoint("https://sgp.cloud.appwrite.io/v1")
+    .setProject(PROJECT_ID);
+
+  account = new Account(client);
+  tables = new TablesDB(client);
+  sdkReady = true;
 }
 
-function show(id){
- ["welcome","quiz","finish","adminLogin","dashboard"]
- .forEach(name=>$(name).classList.add("hidden"));
- $(id).classList.remove("hidden");
-}
-
-function goHome(){
- show("welcome");
-}
-
-function showAdmin(){
- show("adminLogin");
+function showOnly(id){
+  ["welcome","quiz","finished","admin","dashboard"].forEach(section=>{
+    document.getElementById(section).classList.add("hidden");
+  });
+  document.getElementById(id).classList.remove("hidden");
 }
 
 function startQuiz(){
- playerName=$("playerName").value.trim();
- playerAge=$("playerAge").value;
+  participantName = document.getElementById("playerName").value.trim();
+  participantAge = document.getElementById("playerAge").value;
+  
+  if(!participantName){
+    alert("Please enter your name.");
+    return;
+  }
 
- if(!playerName||!playerAge||Number(playerAge)<1){
-  alert("Please enter your name and age.");
-  return;
- }
+  if(!participantAge || Number(participantAge)<1 || Number(participantAge)>120){
+    alert("Please enter a valid age.");
+    return;
+  }
 
- current=0;
- answers=Array(15).fill("");
- show("quiz");
- renderQuestion();
+  if(!document.getElementById("consent").checked){
+    alert("Please confirm that you understand and agree.");
+    return;
+  }
+
+  if(!sdkReady){
+    try{
+      initializeAppwrite();
+    }catch(error){
+      alert(error.message);
+      return;
+    }
+  }
+
+  participantId = participantName + " (" + participantAge + ") - " + Appwrite.ID.unique();
+  currentQuestion = 0;
+  answers.fill("");
+  showOnly("quiz");
+  displayQuestion();
 }
 
-function renderQuestion(){
- $("counter").textContent=
- "Question "+(current+1)+" of 15";
+function displayQuestion(){
+  document.getElementById("progress").textContent =
+    "Question " + (currentQuestion+1) + " of " + questions.length;
 
- $("question").textContent=questions[current];
- $("answer").value=answers[current];
- $("status").textContent="";
+  document.getElementById("question").textContent = questions[currentQuestion];
+  document.getElementById("answer").value = answers[currentQuestion];
+
+  document.getElementById("backButton").style.display =
+    currentQuestion===0 ? "none" : "block";
+
+  document.getElementById("nextButton").textContent =
+    currentQuestion===questions.length-1 ? "Submit Answers" : "Next";
 }
 
 function previousQuestion(){
- answers[current]=$("answer").value;
-
- if(current>0){
-  current--;
-  renderQuestion();
- }
+  answers[currentQuestion] = document.getElementById("answer").value;
+  if(currentQuestion>0){
+    currentQuestion--;
+    displayQuestion();
+  }
 }
 
 async function nextQuestion(){
- answers[current]=$("answer").value;
+  const answer = document.getElementById("answer").value.trim();
 
- if(current<14){
-  current++;
-  renderQuestion();
-  return;
- }
-
- $("status").textContent="Submitting your answers...";
- $("answer").disabled=true;
-
- try{
-  const submissionId=ID.unique();
-
-  for(let i=0;i<questions.length;i++){
-   await tables.createRow({
-    databaseId:DATABASE_ID,
-    tableId:TABLE_ID,
-    rowId:ID.unique(),
-    data:{
-     questionOrder:i+1,
-     playerId:playerName+" ("+playerAge+")",
-     questionId:submissionId+"-q"+(i+1),
-     answerText:answers[i]||"(Skipped)",
-     levelNumber:1
-    },
-    permissions:[
-     Permission.read(Role.user(ADMIN_USER_ID))
-    ]
-   });
+  if(!answer){
+    alert("Please write an answer before continuing.");
+    return;
   }
 
-  $("answer").disabled=false;
-  show("finish");
+  answers[currentQuestion] = answer;
 
- }catch(error){
-  $("answer").disabled=false;
-  $("status").textContent="Submission failed: "+error.message;
-  alert("Submission failed. Please contact the person who shared this questionnaire.");
- }
+  if(currentQuestion < questions.length-1){
+    currentQuestion++;
+    displayQuestion();
+  }else{
+    await submitAnswers();
+  }
 }
 
-async function loginAdmin(){
- $("adminMessage").textContent="Logging in...";
+function showError(error){
+  return [
+    "Submission failed.",
+    "Error code: " + (error.code || "Unknown"),
+    "Error type: " + (error.type || "Unknown"),
+    "Message: " + (error.message || String(error))
+  ].join("\n");
+}
 
- try{
-  await account.createEmailPasswordSession({
-   email:$("adminEmail").value.trim(),
-   password:$("adminPassword").value
-  });
+async function submitAnswers(){
+  showOnly("finished");
+  const message = document.getElementById("message");
+  message.textContent = "Submitting your answers. Please wait...";
 
-  const user=await account.get();
+  const nextButton = document.querySelector("#finished button");
+  nextButton.disabled = true;
 
-  if(user.$id!==ADMIN_USER_ID){
-   await account.deleteSession({sessionId:"current"});
-   throw new Error("This is not the admin account.");
+  let saved = 0;
+
+  try{
+    if(!sdkReady) initializeAppwrite();
+
+    for(let i=0;i<questions.length;i++){
+      const rowData = {
+        questionOrder: i+1,
+        playerId: participantId,
+        questionId: "q" + (i+1),
+        answerText: answers[i],
+        levelNumber: 1
+      };
+
+      await tables.createRow({
+        databaseId: DATABASE_ID,
+        tableId: TABLE_ID,
+        rowId: Appwrite.ID.unique(),
+        data: rowData,
+        permissions: [
+          Appwrite.Permission.read(
+            Appwrite.Role.user(ADMIN_USER_ID)
+          )
+        ]
+      });
+
+      saved++;
+    }
+
+    message.textContent =
+      "Your answers have been submitted successfully. Thank you!";
+
+  }catch(error){
+    console.error("Appwrite submission error:",error);
+
+    message.textContent =
+      showError(error) +
+      "\n\nSuccessfully saved: " + saved + " of 15 answers." +
+      "\nPlease tell the administrator about this error.";
   }
 
-  show("dashboard");
-  await loadAnswers();
+  nextButton.disabled = false;
+}
 
- }catch(error){
-  $("adminMessage").textContent=
-   "Login failed: "+error.message;
- }
+function showAdmin(){
+  showOnly("admin");
+}
+
+async function adminLogin(){
+  const email = document.getElementById("adminEmail").value.trim();
+  const password = document.getElementById("adminPassword").value;
+  const output = document.getElementById("adminMessage");
+
+  output.textContent = "Signing in...";
+
+  try{
+    if(!sdkReady) initializeAppwrite();
+
+    await account.createEmailPasswordSession({
+      email: email,
+      password: password
+    });
+
+    const user = await account.get();
+
+    if(user.$id !== ADMIN_USER_ID){
+      await account.deleteSession({sessionId:"current"});
+      throw new Error("This account is not authorized as the administrator.");
+    }
+
+    showOnly("dashboard");
+    await loadAnswers();
+
+  }catch(error){
+    console.error("Admin login error:",error);
+    output.textContent = showError(error);
+  }
 }
 
 async function loadAnswers(){
- $("answers").textContent="Loading answers...";
+  const output = document.getElementById("responses");
+  output.textContent = "Loading responses...";
 
- try{
-  const result=await tables.listRows({
-   databaseId:DATABASE_ID,
-   tableId:TABLE_ID,
-   queries:[Query.limit(500)]
-  });
+  try{
+    const result = await tables.listRows({
+      databaseId: DATABASE_ID,
+      tableId: TABLE_ID,
+      queries: [Appwrite.Query.limit(500)]
+    });
 
-  $("answers").innerHTML="";
+    const rows = result.rows || [];
 
-  if(!result.rows.length){
-   $("answers").textContent="No answers yet.";
-   return;
+    if(rows.length===0){
+      output.textContent = "No responses found yet.";
+      return;
+    }
+
+    const groups = {};
+
+    rows.forEach(row=>{
+      const key = row.playerId || "Unknown participant";
+      if(!groups[key]) groups[key] = [];
+      groups[key].push(row);
+    });
+
+    output.textContent = "";
+
+    Object.keys(groups).forEach(name=>{
+      const heading = document.createElement("h2");
+      heading.textContent = name;
+      output.appendChild(heading);
+
+      groups[name].sort((a,b)=>a.questionOrder-b.questionOrder);
+
+      groups[name].forEach(row=>{
+        const card = document.createElement("div");
+        card.className = "answer";
+
+        const question = document.createElement("strong");
+        question.textContent =
+          "Question " + row.questionOrder + ": " +
+          (questions[row.questionOrder-1] || row.questionId);
+
+        const answer = document.createElement("p");
+        answer.textContent = row.answerText;
+
+        card.appendChild(question);
+        card.appendChild(answer);
+        output.appendChild(card);
+      });
+    });
+
+  }catch(error){
+    console.error("Loading responses error:",error);
+    output.textContent = showError(error);
   }
-
-  const groups={};
-
-  result.rows.forEach(row=>{
-   const key=row.playerId+"|"+row.questionId.split("-q")[0];
-
-   if(!groups[key])groups[key]=[];
-   groups[key].push(row);
-  });
-
-  Object.values(groups).forEach(group=>{
-   group.sort((a,b)=>a.questionOrder-b.questionOrder);
-
-   const card=document.createElement("div");
-   card.className="card";
-
-   const heading=document.createElement("h3");
-   heading.textContent=group[0].playerId;
-   card.appendChild(heading);
-
-   group.forEach(row=>{
-    const p=document.createElement("p");
-    const question=questions[row.questionOrder-1]||"Question";
-    p.textContent=row.questionOrder+". "+question+
-      "\nAnswer: "+row.answerText;
-    card.appendChild(p);
-   });
-
-   $("answers").appendChild(card);
-  });
-
- }catch(error){
-  $("answers").textContent=
-   "Could not load answers: "+error.message;
- }
 }
 
-async function logoutAdmin(){
- try{
-  await account.deleteSession({sessionId:"current"});
- }catch(error){}
-
- $("adminPassword").value="";
- show("welcome");
+async function adminLogout(){
+  try{
+    await account.deleteSession({sessionId:"current"});
+  }catch(error){
+    console.log(error);
+  }
+  location.reload();
 }
-
 </script>
 </body>
 </html>

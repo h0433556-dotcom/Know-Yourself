@@ -7,27 +7,57 @@
 <title>Know Yourself</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:20px;background:#f5f8fc;color:#17243a;font-family:Arial,sans-serif}
-main{max-width:520px;margin:35px auto;padding:25px;background:white;border-radius:18px;box-shadow:0 8px 30px #18345a12}
+body{
+ margin:0;padding:20px;background:#f5f8fc;
+ color:#17243a;font-family:Arial,sans-serif
+}
+main{
+ max-width:520px;margin:35px auto;padding:25px;
+ background:white;border-radius:18px;
+ box-shadow:0 8px 30px #18345a12
+}
 h1{color:#2563eb}
-input,textarea,button{width:100%;padding:13px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px;font:inherit}
+input,textarea,button{
+ width:100%;padding:13px;margin:8px 0;
+ border:1px solid #cbd5e1;border-radius:10px;
+ font:inherit
+}
 textarea{min-height:110px}
-button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
+button{
+ background:#2563eb;color:white;border:0;
+ font-weight:bold;cursor:pointer
+}
 .secondary{background:#e8efff;color:#1d4ed8}
-.hidden{display:none}
-.notice{background:#eff6ff;padding:12px;border-radius:10px;font-size:14px;line-height:1.5}
-.card{padding:12px;margin:12px 0;background:#f5f8fc;border-radius:10px}
+.hidden{display:none!important}
+.notice{
+ background:#eff6ff;padding:12px;
+ border-radius:10px;font-size:14px;line-height:1.5
+}
+.card{
+ padding:12px;margin:12px 0;
+ background:#f5f8fc;border-radius:10px
+}
+#status{font-size:14px;color:#475569}
 </style>
 </head>
+
 <body>
 <main>
+
 <section id="welcome">
 <h1>Know Yourself</h1>
-<p>Answer these 15 questions.</p>
+<p>Discover yourself, one question at a time.</p>
+
 <input id="playerName" placeholder="Your name" maxlength="80">
 <input id="playerAge" type="number" placeholder="Your age" min="1" max="120">
-<p class="notice">Your answers will be sent privately to the person who shared this questionnaire. Continue only if you are comfortable.</p>
+
+<p class="notice">
+Your answers will be sent privately to the person who shared this questionnaire.
+Continue only if you are comfortable.
+</p>
+
 <button onclick="startQuiz()">Start</button>
+<button class="secondary" onclick="showAdmin()">Admin login</button>
 </section>
 
 <section id="quiz" class="hidden">
@@ -36,6 +66,7 @@ button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
 <textarea id="answer" placeholder="Your answer..."></textarea>
 <button onclick="nextQuestion()">Next</button>
 <button class="secondary" onclick="previousQuestion()">Back</button>
+<p id="status"></p>
 </section>
 
 <section id="finish" class="hidden">
@@ -43,16 +74,12 @@ button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
 <p>Your answers have been submitted.</p>
 </section>
 
-<section id="admin">
-<button class="secondary" onclick="showAdmin()">Admin login</button>
-</section>
-
 <section id="adminLogin" class="hidden">
 <h1>Admin login</h1>
 <input id="adminEmail" type="email" placeholder="Admin email">
 <input id="adminPassword" type="password" placeholder="Admin password">
 <button onclick="loginAdmin()">Login</button>
-<button class="secondary" onclick="hideAdmin()">Back</button>
+<button class="secondary" onclick="goHome()">Back</button>
 <p id="adminMessage"></p>
 </section>
 
@@ -62,20 +89,27 @@ button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
 <button class="secondary" onclick="logoutAdmin()">Logout</button>
 <div id="answers"></div>
 </section>
+
 </main>
 
-<script type="module">
-import {
- Client, Account, TablesDB, ID, Permission, Role, Query
-} from "https://cdn.jsdelivr.net/npm/appwrite@29.0.0/+esm";
+<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+
+<script>
+const {
+ Client, Account, TablesDB, ID,
+ Permission, Role, Query
+} = Appwrite;
 
 const ENDPOINT="https://sgp.cloud.appwrite.io/v1";
 const PROJECT_ID="6b2e6e960025510bec85";
 const DATABASE_ID="6b2e700f001cbd88f196";
-const ANSWERS_TABLE_ID="6b2f59e90014ebc91a27";
+const TABLE_ID="6b2f59e90014ebc91a27";
 const ADMIN_USER_ID="6b2fef3f0011ead4348b";
 
-const client=new Client().setEndpoint(ENDPOINT).setProject(PROJECT_ID);
+const client=new Client()
+ .setEndpoint(ENDPOINT)
+ .setProject(PROJECT_ID);
+
 const account=new Account(client);
 const tables=new TablesDB(client);
 
@@ -102,46 +136,76 @@ let answers=Array(15).fill("");
 let playerName="";
 let playerAge="";
 
-const $=id=>document.getElementById(id);
-function show(id){
- ["welcome","quiz","finish","adminLogin","dashboard"].forEach(x=>
- $(x).classList.toggle("hidden",x!==id));
+function $(id){
+ return document.getElementById(id);
 }
 
-window.startQuiz=()=>{
+function show(id){
+ ["welcome","quiz","finish","adminLogin","dashboard"]
+ .forEach(name=>$(name).classList.add("hidden"));
+ $(id).classList.remove("hidden");
+}
+
+function goHome(){
+ show("welcome");
+}
+
+function showAdmin(){
+ show("adminLogin");
+}
+
+function startQuiz(){
  playerName=$("playerName").value.trim();
  playerAge=$("playerAge").value;
- if(!playerName||!playerAge||Number(playerAge)<1){
- alert("Enter your name and age.");return;
- }
- show("quiz");renderQuestion();
-};
 
-function renderQuestion(){
- $("counter").textContent=`Question ${current+1} of 15`;
- $("question").textContent=questions[current];
- $("answer").value=answers[current];
+ if(!playerName||!playerAge||Number(playerAge)<1){
+  alert("Please enter your name and age.");
+  return;
+ }
+
+ current=0;
+ answers=Array(15).fill("");
+ show("quiz");
+ renderQuestion();
 }
 
-window.previousQuestion=()=>{
- answers[current]=$("answer").value;
- if(current>0)current--;
- renderQuestion();
-};
+function renderQuestion(){
+ $("counter").textContent=
+ "Question "+(current+1)+" of 15";
 
-window.nextQuestion=async()=>{
- answers[current]=$("answer").value;
- if(current<14){current++;renderQuestion();return;}
+ $("question").textContent=questions[current];
+ $("answer").value=answers[current];
+ $("status").textContent="";
+}
 
- $("question").textContent="Submitting your answers...";
+function previousQuestion(){
+ answers[current]=$("answer").value;
+
+ if(current>0){
+  current--;
+  renderQuestion();
+ }
+}
+
+async function nextQuestion(){
+ answers[current]=$("answer").value;
+
+ if(current<14){
+  current++;
+  renderQuestion();
+  return;
+ }
+
+ $("status").textContent="Submitting your answers...";
  $("answer").disabled=true;
 
  try{
   const submissionId=ID.unique();
+
   for(let i=0;i<questions.length;i++){
    await tables.createRow({
     databaseId:DATABASE_ID,
-    tableId:ANSWERS_TABLE_ID,
+    tableId:TABLE_ID,
     rowId:ID.unique(),
     data:{
      questionOrder:i+1,
@@ -150,82 +214,109 @@ window.nextQuestion=async()=>{
      answerText:answers[i]||"(Skipped)",
      levelNumber:1
     },
-    permissions:[Permission.read(Role.user(ADMIN_USER_ID))]
+    permissions:[
+     Permission.read(Role.user(ADMIN_USER_ID))
+    ]
    });
   }
+
   $("answer").disabled=false;
   show("finish");
+
  }catch(error){
   $("answer").disabled=false;
-  $("question").textContent="Submission failed";
-  alert("Could not submit answers. Check your internet connection and Appwrite permissions. "+error.message);
+  $("status").textContent="Submission failed: "+error.message;
+  alert("Submission failed. Please contact the person who shared this questionnaire.");
  }
-};
+}
 
-window.showAdmin=()=>show("adminLogin");
-window.hideAdmin=()=>show("welcome");
-
-window.loginAdmin=async()=>{
+async function loginAdmin(){
  $("adminMessage").textContent="Logging in...";
+
  try{
   await account.createEmailPasswordSession({
-   email:$("adminEmail").value,
+   email:$("adminEmail").value.trim(),
    password:$("adminPassword").value
   });
+
   const user=await account.get();
+
   if(user.$id!==ADMIN_USER_ID){
    await account.deleteSession({sessionId:"current"});
    throw new Error("This is not the admin account.");
   }
+
   show("dashboard");
   await loadAnswers();
- }catch(error){
-  $("adminMessage").textContent="Login failed: "+error.message;
- }
-};
 
-window.loadAnswers=async()=>{
- $("answers").textContent="Loading...";
+ }catch(error){
+  $("adminMessage").textContent=
+   "Login failed: "+error.message;
+ }
+}
+
+async function loadAnswers(){
+ $("answers").textContent="Loading answers...";
+
  try{
   const result=await tables.listRows({
    databaseId:DATABASE_ID,
-   tableId:ANSWERS_TABLE_ID,
+   tableId:TABLE_ID,
    queries:[Query.limit(500)]
   });
+
   $("answers").innerHTML="";
+
   if(!result.rows.length){
-   $("answers").textContent="No answers yet.";return;
+   $("answers").textContent="No answers yet.";
+   return;
   }
+
   const groups={};
+
   result.rows.forEach(row=>{
    const key=row.playerId+"|"+row.questionId.split("-q")[0];
+
    if(!groups[key])groups[key]=[];
    groups[key].push(row);
   });
+
   Object.values(groups).forEach(group=>{
    group.sort((a,b)=>a.questionOrder-b.questionOrder);
+
    const card=document.createElement("div");
    card.className="card";
+
    const heading=document.createElement("h3");
    heading.textContent=group[0].playerId;
    card.appendChild(heading);
+
    group.forEach(row=>{
     const p=document.createElement("p");
-    p.textContent=row.questionOrder+". "+
-    questions[row.questionOrder-1]+"\n"+row.answerText;
+    const question=questions[row.questionOrder-1]||"Question";
+    p.textContent=row.questionOrder+". "+question+
+      "\nAnswer: "+row.answerText;
     card.appendChild(p);
    });
+
    $("answers").appendChild(card);
   });
- }catch(error){
-  $("answers").textContent="Could not load answers: "+error.message;
- }
-};
 
-window.logoutAdmin=async()=>{
- try{await account.deleteSession({sessionId:"current"});}catch(e){}
+ }catch(error){
+  $("answers").textContent=
+   "Could not load answers: "+error.message;
+ }
+}
+
+async function logoutAdmin(){
+ try{
+  await account.deleteSession({sessionId:"current"});
+ }catch(error){}
+
+ $("adminPassword").value="";
  show("welcome");
-};
+}
+
 </script>
 </body>
 </html>
